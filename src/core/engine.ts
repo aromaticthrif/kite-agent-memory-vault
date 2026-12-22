@@ -12,6 +12,16 @@ export class AgentMemoryVault {
   private readonly paymentHandler: X402PaymentHandler;
 
   constructor(config: AgentConfig, privateKey: string) {
+    if (!config || typeof config !== "object") {
+      throw new TypeError("[AgentMemoryVault] config must be a valid object");
+    }
+    if (typeof config.accountAddress !== "string" || config.accountAddress.trim().length === 0) {
+      throw new TypeError("[AgentMemoryVault] config.accountAddress must be a non-empty string");
+    }
+    if (typeof privateKey !== "string" || privateKey.trim().length === 0) {
+      throw new TypeError("[AgentMemoryVault] privateKey must be a non-empty string");
+    }
+
     this.config = config;
     this.paymentHandler = new X402PaymentHandler(privateKey, config.accountAddress);
   }
@@ -21,8 +31,18 @@ export class AgentMemoryVault {
   }
 
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new TypeError("[AgentMemoryVault] payload must be a plain object");
+    }
+    if (receipt !== undefined && (receipt === null || typeof receipt !== "object")) {
+      throw new TypeError("[AgentMemoryVault] receipt must be an object when provided");
+    }
+
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
     const payloadStr = JSON.stringify(payload);
+    if (payloadStr === undefined) {
+      throw new TypeError("[AgentMemoryVault] payload could not be serialized");
+    }
     const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
 
     const record: ExecutionRecord = {
@@ -38,6 +58,9 @@ export class AgentMemoryVault {
   }
 
   public getRecord(id: string): ExecutionRecord | undefined {
+    if (typeof id !== "string" || id.trim().length === 0) {
+      return undefined;
+    }
     return this.records.get(id);
   }
 
