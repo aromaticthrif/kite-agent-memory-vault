@@ -12,6 +12,7 @@ export class AgentMemoryVault {
   private readonly paymentHandler: X402PaymentHandler;
 
   constructor(config: AgentConfig, privateKey: string) {
+    // Validate boundary inputs before constructing the payment handler.
     if (!config || typeof config !== "object") {
       throw new TypeError("[AgentMemoryVault] config must be a valid object");
     }
@@ -31,6 +32,7 @@ export class AgentMemoryVault {
   }
 
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    // Reject malformed payloads and receipts before hashing or persistence.
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       throw new TypeError("[AgentMemoryVault] payload must be a plain object");
     }
@@ -58,6 +60,7 @@ export class AgentMemoryVault {
   }
 
   public getRecord(id: string): ExecutionRecord | undefined {
+    // Treat empty or non-string IDs as a miss rather than throwing.
     if (typeof id !== "string" || id.trim().length === 0) {
       return undefined;
     }
