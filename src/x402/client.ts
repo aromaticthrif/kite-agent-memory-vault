@@ -14,15 +14,14 @@ export class X402PaymentHandler {
    * Parse WWW-Authenticate header from HTTP 402 Payment Required response
    */
   public parseChallenge(headerValue: string): X402PaymentRequirement {
-    const parts = headerValue.split(",").map((s) => s.trim());
+    const parts = this.parseChallengeParts(headerValue);
     const result: Partial<X402PaymentRequirement> = {
       scheme: "x402",
       chainId: 2368,
       network: "kite-testnet",
     };
 
-    for (const part of parts) {
-      const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
+    for (const [key, val] of parts) {
       if (key === "payee") result.payee = val;
       if (key === "amount") result.amount = BigInt(val);
       if (key === "token") result.tokenAddress = val;
@@ -31,6 +30,19 @@ export class X402PaymentHandler {
     }
 
     return result as X402PaymentRequirement;
+  }
+
+  /**
+   * Split a WWW-Authenticate header into normalized key/value pairs
+   */
+  private parseChallengeParts(headerValue: string): Array<[string, string]> {
+    return headerValue
+      .split(",")
+      .map((s) => s.trim())
+      .map((part) => {
+        const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
+        return [key, val] as [string, string];
+      });
   }
 
   /**
