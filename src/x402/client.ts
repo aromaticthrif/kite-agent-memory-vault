@@ -22,6 +22,7 @@ export class X402PaymentHandler {
     };
 
     for (const [key, val] of parts) {
+      if (!key || !val) continue;
       if (key === "payee") result.payee = val;
       if (key === "amount") result.amount = BigInt(val);
       if (key === "token") result.tokenAddress = val;
@@ -39,6 +40,7 @@ export class X402PaymentHandler {
     return headerValue
       .split(",")
       .map((s) => s.trim())
+      .filter((part) => part.length > 0)
       .map((part) => {
         const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
         return [key, val] as [string, string];
