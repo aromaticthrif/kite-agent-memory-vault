@@ -36,7 +36,7 @@ export class AgentMemoryVault {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       throw new TypeError("[AgentMemoryVault] payload must be a plain object");
     }
-    if (receipt !== undefined && (receipt === null || typeof receipt !== "object")) {
+    if (receipt !== undefined && (receipt === null || typeof receipt !== "object" || Array.isArray(receipt))) {
       throw new TypeError("[AgentMemoryVault] receipt must be an object when provided");
     }
 
