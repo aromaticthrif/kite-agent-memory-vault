@@ -3,9 +3,19 @@ import { AgentMemoryVault } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * End-to-end test suite for kite-agent-memory-vault.
+ *
+ * Exercises the core flow in three steps:
+ * 1. Unpaid operation processing via {@link AgentMemoryVault.processOperation}.
+ * 2. x402 receipt generation and verification via {@link X402PaymentHandler}.
+ * 3. Paid operation processing that transitions to a `VERIFIED` status, plus
+ *    aggregate stats from {@link AgentMemoryVault.getStats}.
+ */
 function runTests() {
   console.log("Running test suite for kite-agent-memory-vault...");
 
+  // Shared vault configuration used across all test cases.
   const config = {
     agentId: "test-agent-001",
     accountAddress: "0x1111111111111111111111111111111111111111",
@@ -18,11 +28,14 @@ function runTests() {
   engine.initialize();
 
   // Test 1: Operation processing
+  // A freshly submitted operation should be PENDING and carry an `op_` prefixed id.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
   // Test 2: x402 receipt generation & verification
+  // Build a payment requirement, generate a receipt from it, and confirm the
+  // handler accepts the receipt as valid against the original requirement.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -40,6 +53,8 @@ function runTests() {
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 3: Verified operation processing
+  // Supplying a valid receipt should mark the operation as VERIFIED and be
+  // reflected in the vault's aggregate statistics.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
