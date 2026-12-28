@@ -41,10 +41,15 @@ export class X402PaymentHandler {
       .split(",")
       .map((s) => s.trim())
       .filter((part) => part.length > 0)
-      .map((part) => {
-        const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
-        return [key, val] as [string, string];
-      });
+      .map((part) => this.parseChallengeEntry(part));
+  }
+
+  /**
+   * Normalize a single key=value challenge segment
+   */
+  private parseChallengeEntry(part: string): [string, string] {
+    const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
+    return [key, val] as [string, string];
   }
 
   /**
