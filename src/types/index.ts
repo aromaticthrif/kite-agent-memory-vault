@@ -12,6 +12,11 @@
  * `tokenAddress` (typically wei for native tokens) and is represented as a
  * `bigint` to avoid precision loss. `expiry` is a Unix timestamp in seconds;
  * requirements at or after this timestamp should be rejected.
+ *
+ * Clients should verify that `payee` matches the expected recipient and that
+ * `nonce` has not been reused before authorizing payment. The `network` and
+ * `chainId` fields are intentionally redundant so callers can reject
+ * mismatched or spoofed requirements without performing an RPC lookup.
  */
 export interface X402PaymentRequirement {
   scheme: "x402";
@@ -32,6 +37,10 @@ export interface X402PaymentRequirement {
  * smallest-unit `bigint` representation as the originating requirement.
  * `timestamp` is the receipt creation time in Unix seconds, and `blockNumber`
  * is populated once the settlement transaction is observed on-chain.
+ *
+ * Consumers should treat a receipt without `blockNumber` as pending on-chain
+ * confirmation and verify `payer`, `payee`, and `amount` against the original
+ * requirement before marking an execution as verified.
  */
 export interface X402Receipt {
   receiptId: string;
@@ -49,6 +58,10 @@ export interface X402Receipt {
  * `settlementThreshold` is the minimum accumulated amount (in smallest token
  * units) that triggers an on-chain settlement attempt. `timeoutMs` bounds the
  * duration of RPC and settlement operations, expressed in milliseconds.
+ *
+ * `agentId` identifies the agent in audit records, while `accountAddress` is
+ * the address used to sign settlements. `rpcEndpoint` must target the same
+ * network referenced by the payment requirements the agent accepts.
  */
 export interface AgentConfig {
   agentId: string;
@@ -67,6 +80,11 @@ export interface AgentConfig {
  * record creation time in Unix seconds, and `payloadDigest` is the digest of
  * the executed payload used for integrity checks. `receipt` is present only
  * after a successful x402 settlement.
+ *
+ * Transitions are expected to be monotonic: `PENDING` may become `VERIFIED`
+ * or `FAILED`, but terminal states should not revert. Records in `VERIFIED`
+ * state should always carry a `receipt` whose `payloadDigest`-linked execution
+ * was settled successfully.
  */
 export interface ExecutionRecord {
   id: string;
