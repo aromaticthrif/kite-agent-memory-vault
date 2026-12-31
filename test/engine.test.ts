@@ -66,6 +66,19 @@ function runTests() {
     "expired requirement must not verify"
   );
 
+  // Edge case: a receipt issued for a different nonce must not verify against
+  // the original requirement, preventing cross-window receipt reuse.
+  const mismatchedRequirement: X402PaymentRequirement = {
+    ...requirement,
+    nonce: "nonce-other",
+  };
+  const mismatchedReceipt = handler.generateReceipt(mismatchedRequirement);
+  assert.strictEqual(
+    handler.verifyReceipt(mismatchedReceipt, requirement),
+    false,
+    "receipt for a different nonce must not verify"
+  );
+
   // Test 3: Verified operation processing
   // Supplying a valid receipt should mark the operation as VERIFIED and be
   // reflected in the vault's aggregate statistics.
