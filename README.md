@@ -3,7 +3,7 @@
 [![KiteAI Ecosystem](https://img.shields.io/badge/Ecosystem-KiteAI-blue.svg)](https://gokite.ai)
 [![Protocol](https://img.shields.io/badge/Protocol-x402-purple.svg)](https://x402.org)
 [![Network](https://img.shields.io/badge/Network-Kite_Testnet_(2368)-green.svg)](https://rpc-testnet.gokite.ai)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > Encrypted Long-Term Vector Memory & x402 Micro-Settlement Protocol for Kite AI Agents
 
@@ -80,6 +80,19 @@ const result = engine.processOperation({
 
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+---
+
+## 🛡️ Input Validation & Boundary Checks
+
+`AgentMemoryVault` performs fail-fast validation on construction and on every inbound operation so malformed input never reaches the payment or RPC layers:
+
+* **Configuration boundaries**: `agentId` must be a non-empty string, `accountAddress` must match the `0x`-prefixed 20-byte address format, `rpcEndpoint` must be a valid `http(s)` URL, `settlementThreshold` must be a non-negative `bigint`, and `timeoutMs` must be a positive finite number.
+* **Private key format**: the signing key passed to the constructor is validated as a `0x`-prefixed 32-byte hex string before any receipt is signed.
+* **Operation payloads**: `processOperation` rejects missing/empty `action` values and non-object `parameters`, throwing a descriptive error rather than producing a partially-formed digest.
+* **x402 receipt headers**: a missing, empty, or malformed `X-Payment-Receipt` header is rejected with an explicit validation error instead of being forwarded to the verifier.
+
+These checks are defensive only and do not alter any public method signatures or return shapes.
 
 ---
 
